@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<!--
+    Visualizador de XML
+    Autor: Guilherme da Silva Ferreira
+    Data de Criação: 04/12/2025
+    Última Atualização: 04/12/2025 (adicionado botão para escolher novo arquivo)
+-->
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador de XML</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .upload-area {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .drop-zone {
+            margin-top: 20px;
+            padding: 40px;
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            background: #f8f9ff;
+            transition: all 0.3s;
+        }
+
+        .drop-zone.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .content {
+            padding: 30px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .xml-tree {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .xml-node {
+            margin-left: 20px;
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .xml-node::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ddd;
+        }
+
+        .xml-node::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 12px;
+            width: 10px;
+            height: 2px;
+            background: #ddd;
+        }
+
+        .xml-tag {
+            color: #333;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            background: #ff9800;
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .xml-tag:hover {
+            background: #f57c00;
+        }
+
+        .xml-attr-name {
+            color: #cc0000;
+        }
+
+        .xml-attr-value {
+            color: #009900;
+        }
+
+        .xml-text {
+            color: #333;
+            margin-left: 20px;
+            padding: 5px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .copy-btn:hover {
+            background: #764ba2;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .copy-btn.copied {
+            background: #28a745;
+        }
+
+        .xml-formatted {
+            color: #0066cc;
+            font-weight: 600;
+            background: #e8f4ff;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .toggle-icon {
+            display: inline-block;
+            width: 16px;
+            font-weight: bold;
+            color: #666;
+        }
+
+        .collapsed {
+            display: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .file-info {
+            background: #f8f9ff;
+            padding: 15px 30px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-info-item {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .file-info-item strong {
+            color: #333;
+        }
+
+        .clear-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #c82333;
+        }
+
+        .new-file-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 30px auto;
+            display: block;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .new-file-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Visualizador de XML</h1>
+            <p>Carregue seu arquivo XML para visualizar com formatação inteligente</p>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="file-input-wrapper">
+                <button class="upload-btn">Escolher arquivo XML</button>
+                <input type="file" id="fileInput" accept=".xml" />
+            </div>
+            <div class="drop-zone" id="dropZone">
+                <p>📁 Ou arraste e solte seu arquivo XML aqui</p>
+            </div>
+        </div>
+
+        <div class="file-info" id="fileInfo" style="display: none;">
+            <div>
+                <span class="file-info-item"><strong>Arquivo:</strong> <span id="fileName"></span></span>
+                <span class="file-info-item" style="margin-left: 30px;"><strong>Tamanho:</strong> <span id="fileSize"></span></span>
+            </div>
+            <button class="clear-btn" id="clearBtn">Limpar</button>
+        </div>
+
+        <div class="content" id="content">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                </svg>
+                <p>Nenhum arquivo carregado</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const content = document.getElementById('content');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const clearBtn = document.getElementById('clearBtn');
+        const uploadArea = document.getElementById('uploadArea');
+
+        // Formatação de dados
+        function formatData(fieldName, value) {
+            const name = fieldName.toLowerCase();
+            const val = value.trim();
+
+            // Formatar data (DDMMAAAA -> DD/MM/AAAA)
+            if (name.includes('data') && /^\d{8}$/.test(val)) {
+                return `${val.substring(0, 2)}/${val.substring(2, 4)}/${val.substring(4, 8)}`;
+            }
+
+            // Formatar CPF (11 dígitos)
+            if ((name.includes('cpf') || name.includes('cnpj')) && val.length === 11 && /^\d{11}$/.test(val)) {
+                return `${val.substring(0, 3)}.${val.substring(3, 6)}.${val.substring(6, 9)}-${val.substring(9, 11)}`;
+            }
+
+            // Formatar CNPJ (14 caracteres)
+            if ((name.includes('cpf') || name.includes('cnpj')) && val.length === 14) {
+                return `${val.substring(0, 2)}.${val.substring(2, 5)}.${val.substring(5, 8)}/${val.substring(8, 12)}-${val.substring(12, 14)}`;
+            }
+
+            // Formatar terminal/telefone (13 dígitos - celular)
+            if (name.includes('terminal') && /^\d{13}$/.test(val)) {
+                return `${val.substring(0, 2)} (${val.substring(2, 4)}) ${val.substring(4, 9)}-${val.substring(9, 13)}`;
+            }
+
+            // Formatar terminal/telefone (12 dígitos - fixo)
+            if (name.includes('terminal') && /^\d{12}$/.test(val)) {
+                return `${val.substring(0, 2)} (${val.substring(2, 4)}) ${val.substring(4, 8)}-${val.substring(8, 12)}`;
+            }
+
+            // Formatar CEP
+            if (name.includes('cep') && /^\d{8}$/.test(val)) {
+                return `${val.substring(0, 5)}-${val.substring(5, 8)}`;
+            }
+
+            return value;
+        }
+
+        function createXMLTree(node, isRoot = false) {
+            let html = '';
+            
+            if (node.nodeType === 1) { // Element node
+                const tagName = node.nodeName;
+                const hasChildren = node.childNodes.length > 0;
+                const hasElementChildren = Array.from(node.childNodes).some(n => n.nodeType === 1);
+                const id = 'node_' + Math.random().toString(36).substr(2, 9);
+                
+                html += '<div class="xml-node">';
+                
+                // Tag de abertura
+                html += '<div>';
+                if (hasElementChildren) {
+                    html += `<span class="toggle-icon" onclick="toggleNode('${id}')">▼</span>`;
+                } else {
+                    html += '<span class="toggle-icon"></span>';
+                }
+                
+                html += `<span class="xml-tag">${tagName}</span>`;
+                
+                // Atributos
+                if (node.attributes && node.attributes.length > 0) {
+                    html += ' ';
+                    for (let attr of node.attributes) {
+                        html += `<span class="xml-attr-name">${attr.name}</span>=<span class="xml-attr-value">"${attr.value}"</span> `;
+                    }
+                }
+                
+                html += '</div>';
+                
+                // Conteúdo
+                if (hasChildren) {
+                    html += `<div id="${id}">`;
+                    
+                    for (let child of node.childNodes) {
+                        if (child.nodeType === 3) { // Text node
+                            const text = child.textContent.trim();
+                            if (text) {
+                                const formatted = formatData(tagName, text);
+                                if (formatted !== text) {
+                                    const btnId1 = 'btn_' + Math.random().toString(36).substr(2, 9);
+                                    const btnId2 = 'btn_' + Math.random().toString(36).substr(2, 9);
+                                    html += `<div class="xml-text">
+                                        <span><span class="xml-formatted">${formatted}</span> <span style="color: #999; font-size: 12px;">(original: ${text})</span></span>
+                                        <button class="copy-btn" onclick="copyText('${formatted.replace(/'/g, "\\'")}', '${btnId1}', event)">📋 Copiar formatado</button>
+                                        <button class="copy-btn" onclick="copyText('${text.replace(/'/g, "\\'")}', '${btnId2}', event)">📋 Copiar original</button>
+                                    </div>`;
+                                } else {
+                                    html += `<div class="xml-text">${text}</div>`;
+                                }
+                            }
+                        } else if (child.nodeType === 1) {
+                            html += createXMLTree(child);
+                        }
+                    }
+                    
+                    html += '</div>';
+                }
+                
+                // Tag de fechamento
+                if (hasElementChildren) {
+                    html += `<div><span class="toggle-icon"></span><span class="xml-tag" style="opacity: 0.6;">${tagName}</span></div>`;
+                }
+                html += '</div>';
+            }
+            
+            return html;
+        }
+
+        function toggleNode(id) {
+            const node = document.getElementById(id);
+            const icon = node.previousElementSibling.querySelector('.toggle-icon');
+            
+            if (node.classList.contains('collapsed')) {
+                node.classList.remove('collapsed');
+                icon.textContent = '▼';
+            } else {
+                node.classList.add('collapsed');
+                icon.textContent = '▶';
+            }
+        }
+
+        function copyText(text, btnId, event) {
+            navigator.clipboard.writeText(text).then(() => {
+                // Feedback visual
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copiado!';
+                btn.classList.add('copied');
+                
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove('copied');
+                }, 2000);
+            }).catch(err => {
+                alert('Erro ao copiar: ' + err);
+            });
+        }
+
+        function processXML(xmlText, file) {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+            
+            const parserError = xmlDoc.querySelector('parsererror');
+            if (parserError) {
+                content.innerHTML = '<div style="color: red; padding: 20px;">Erro ao processar XML: ' + parserError.textContent + '</div>';
+                return;
+            }
+
+            const treeHTML = createXMLTree(xmlDoc.documentElement, true);
+            content.innerHTML = `<div class="xml-tree">${treeHTML}</div><button class="new-file-btn" id="newFileBtn">📁 Escolher novo arquivo XML</button>`;
+            
+            // Mostrar informações do arquivo
+            fileName.textContent = file.name;
+            fileSize.textContent = (file.size / 1024).toFixed(2) + ' KB';
+            fileInfo.style.display = 'flex';
+            uploadArea.style.display = 'none';
+
+            // Adicionar evento ao botão de novo arquivo
+            document.getElementById('newFileBtn').addEventListener('click', () => {
+                location.reload();
+            });
+        }
+
+        function handleFile(file) {
+            if (!file.name.endsWith('.xml')) {
+                alert('Por favor, selecione um arquivo XML válido.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => processXML(e.target.result, file);
+            reader.readAsText(file);
+        }
+
+        // Event listeners
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            content.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/></svg><p>Nenhum arquivo carregado</p></div>';
+            fileInfo.style.display = 'none';
+            uploadArea.style.display = 'block';
+            fileInput.value = '';
+        });
+
+        // Tornar funções globais
+        window.toggleNode = toggleNode;
+        window.copyText = copyText;
+    </script>
+</body>
+</html>
